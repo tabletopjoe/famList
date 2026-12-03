@@ -47,7 +47,8 @@ export function ItemList({
   statuses: Status[];
 }) {
   const { editingId, setEditingId } = useItemEdit();
-  const { itemSort: storedSort, categoryDir, checkedDir, isGroupCollapsed, toggleGroup } = useItemSort();
+  const { itemSort: storedSort, categoryDir, checkedDir, categoryNamesHidden, isGroupCollapsed, toggleGroup } =
+    useItemSort();
   // The Checked sort is shopping-only — a remembered "checked" on a list
   // that's since changed kind just shows the default order.
   const itemSort = storedSort === "checked" && kind !== "shopping" ? "custom" : storedSort;
@@ -157,6 +158,12 @@ export function ItemList({
   let flatIds: string[] = [];
   let groups: Group[] = [];
   if (editingId) flatIds = visibleIds;
+  else if (itemSort === "category" && kind === "shopping" && categoryNamesHidden) {
+    // Category names hidden: same category order, just without the headers.
+    const byCategory = (ids: string[]) => groupByCategory(ids).flatMap((g) => g.ids);
+    flatIds = byCategory(activeIds);
+    groups = [{ ...doneGroup, ids: byCategory(doneIds) }];
+  }
   else if (itemSort === "category") {
     // Checked-off items stay grouped by category too, nested under the done group.
     groups = [...groupByCategory(activeIds), { ...doneGroup, subgroups: groupByCategory(doneIds, `${DONE_GROUP_KEY}:`) }];

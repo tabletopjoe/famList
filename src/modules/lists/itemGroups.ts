@@ -18,6 +18,7 @@ export function collapsibleGroupKeys(
   kind: ListKind,
   itemSort: ItemSort,
   categories: { id: string }[],
+  categoryNamesHidden = false,
 ): GroupKey[] {
   // Same fallback as ItemList: the Checked sort is shopping-only.
   const sort = itemSort === "checked" && kind !== "shopping" ? "custom" : itemSort;
@@ -31,7 +32,11 @@ export function collapsibleGroupKeys(
   ];
 
   const keys: GroupKey[] = [];
-  if (sort === "category") {
+  if (sort === "category" && kind === "shopping" && categoryNamesHidden) {
+    // Headers hidden: the active items are one flat list, and the done
+    // group's items are flat inside it — only the done group itself collapses.
+    if (done.length > 0) keys.push({ key: DONE_GROUP_KEY });
+  } else if (sort === "category") {
     keys.push(...categoryKeys(active, "").map((key) => ({ key })));
     if (done.length > 0) {
       keys.push({ key: DONE_GROUP_KEY });

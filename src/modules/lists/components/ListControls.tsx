@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2, ArrowUpDown, ArrowDownAZ, ListOrdered, Square, SquareCheck, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { Trash2, ArrowUpDown, ArrowDownAZ, ListOrdered, Square, SquareCheck, ChevronsDownUp, ChevronsUpDown, Eye, EyeOff } from "lucide-react";
 import { useDeleteMode } from "./DeleteModeContext";
 import { useItemEdit } from "./ItemEditContext";
 import { useItemSort } from "./ItemSortContext";
@@ -15,8 +15,9 @@ type OtherUser = { id: string; name: string };
  * Row of per-list controls, sitting under the title/back-link row and
  * above the add-item form. Normally the delete-mode toggle, the sort-mode
  * toggle, expand-all / collapse-all (each only when there's a group it
- * would change), and (rightmost) the list settings menu — check/uncheck-all
- * lives in that menu. Toggling sort mode replaces all of those with the
+ * would change), the list settings menu — check/uncheck-all lives in that
+ * menu — and, pushed to the far right on shopping lists in Category sort,
+ * the show/hide-category-names toggle. Toggling sort mode replaces all of those with the
  * Custom/Category sort chips instead — the toggle icon stays put either way
  * so you can flip back. `relative` here is load-bearing when the normal
  * controls are showing: it's what ListSettingsMenu's overlay panel
@@ -56,15 +57,19 @@ export function ListControls({
     setCategoryDir,
     checkedDir,
     setCheckedDir,
+    categoryNamesHidden,
+    setCategoryNamesHidden,
     isGroupCollapsed,
     setGroupsCollapsed,
   } = useItemSort();
+  // Shopping lists in Category sort only: show/hide the category headers.
+  const showNamesToggle = kind === "shopping" && itemSort === "category";
 
   // The groups ItemList is showing. A done-group sub-group only counts
   // while its parent is open — otherwise it isn't on screen, so it
   // shouldn't make a button appear. Expand/collapse-all still apply to
   // every group, hidden sub-groups included.
-  const groups = collapsibleGroupKeys(items, kind, itemSort, categories);
+  const groups = collapsibleGroupKeys(items, kind, itemSort, categories, categoryNamesHidden);
   const groupKeys = groups.map((g) => g.key);
   const onScreen = groups.filter((g) => !g.parent || !isGroupCollapsed(g.parent));
   const anyCollapsed = onScreen.some((g) => isGroupCollapsed(g.key));
@@ -202,6 +207,24 @@ export function ListControls({
         otherUsers={otherUsers}
         sharedWithIds={sharedWithIds}
       />
+      {showNamesToggle && (
+        <button
+          type="button"
+          onClick={() => setCategoryNamesHidden(!categoryNamesHidden)}
+          aria-pressed={categoryNamesHidden}
+          aria-label={categoryNamesHidden ? "Show category names" : "Hide category names"}
+          title={categoryNamesHidden ? "Show category names" : "Hide category names"}
+          className={`ml-auto flex size-7.5 shrink-0 items-center justify-center rounded-md transition-colors active:bg-foreground/25 ${
+            categoryNamesHidden ? "bg-foreground/15 text-foreground" : "text-foreground/40 hover:text-foreground/70"
+          }`}
+        >
+          {categoryNamesHidden ? (
+            <EyeOff className="size-4" strokeWidth={1.75} />
+          ) : (
+            <Eye className="size-4" strokeWidth={1.75} />
+          )}
+        </button>
+      )}
     </div>
   );
 }

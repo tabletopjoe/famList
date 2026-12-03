@@ -20,6 +20,8 @@ type StoredSort = {
   collapsedGroups: string[];
   /** The done group is the one group that starts collapsed, so it's tracked as "opened" rather than "collapsed". */
   doneGroupOpen: boolean;
+  /** Category sort only (shopping lists): drop the category headers and show one flat list, still ordered by category. */
+  categoryNamesHidden: boolean;
 };
 
 type ItemSortState = {
@@ -32,6 +34,8 @@ type ItemSortState = {
   setCategoryDir: (dir: CategorySortDir) => void;
   checkedDir: CheckedSortDir;
   setCheckedDir: (dir: CheckedSortDir) => void;
+  categoryNamesHidden: boolean;
+  setCategoryNamesHidden: (hidden: boolean) => void;
   isGroupCollapsed: (key: string) => boolean;
   toggleGroup: (key: string) => void;
   /** Collapse or expand every group in `keys` at once (ListControls' collapse-all / expand-all). */
@@ -60,7 +64,8 @@ function readStored(listId: string): StoredSort | null {
       ? parsed.collapsedGroups.filter((k: unknown): k is string => typeof k === "string")
       : [];
     const doneGroupOpen = parsed.doneGroupOpen === true;
-    return { itemSort: parsed.itemSort, categoryDir: parsed.categoryDir, checkedDir, collapsedGroups, doneGroupOpen };
+    const categoryNamesHidden = parsed.categoryNamesHidden === true;
+    return { itemSort: parsed.itemSort, categoryDir: parsed.categoryDir, checkedDir, collapsedGroups, doneGroupOpen, categoryNamesHidden };
   } catch {
     return null;
   }
@@ -82,6 +87,7 @@ export function ItemSortProvider({ listId, children }: { listId: string; childre
   const [checkedDir, setCheckedDirState] = useState<CheckedSortDir>("unchecked");
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const [doneGroupOpen, setDoneGroupOpen] = useState(false);
+  const [categoryNamesHidden, setCategoryNamesHiddenState] = useState(false);
 
   // Deferred to a mount-time effect (rather than useState's lazy initializer)
   // so the server-rendered markup and the client's first render match —
@@ -100,11 +106,12 @@ export function ItemSortProvider({ listId, children }: { listId: string; childre
       setCheckedDirState(stored.checkedDir);
       setCollapsedGroups(stored.collapsedGroups);
       setDoneGroupOpen(stored.doneGroupOpen);
+      setCategoryNamesHiddenState(stored.categoryNamesHidden);
     }
   }, [listId]);
 
   function persist(patch: Partial<StoredSort>) {
-    const next: StoredSort = { itemSort, categoryDir, checkedDir, collapsedGroups, doneGroupOpen, ...patch };
+    const next: StoredSort = { itemSort, categoryDir, checkedDir, collapsedGroups, doneGroupOpen, categoryNamesHidden, ...patch };
     try {
       localStorage.setItem(storageKey(listId), JSON.stringify(next));
     } catch {
@@ -126,6 +133,11 @@ export function ItemSortProvider({ listId, children }: { listId: string; childre
   function setCheckedDir(dir: CheckedSortDir) {
     setCheckedDirState(dir);
     persist({ checkedDir: dir });
+  }
+
+  function setCategoryNamesHidden(hidden: boolean) {
+    setCategoryNamesHiddenState(hidden);
+    persist({ categoryNamesHidden: hidden });
   }
 
   function isGroupCollapsed(key: string) {
@@ -165,6 +177,8 @@ export function ItemSortProvider({ listId, children }: { listId: string; childre
         setCategoryDir,
         checkedDir,
         setCheckedDir,
+        categoryNamesHidden,
+        setCategoryNamesHidden,
         isGroupCollapsed,
         toggleGroup,
         setGroupsCollapsed,
