@@ -311,7 +311,7 @@ export async function addItem(listId: string, _prevState: ActionState, formData:
 const UpdateItemSchema = z.object({
   label: z.string().trim().min(1, { error: "Enter an item name." }).max(200),
   quantity: z.string().trim().max(60).nullable(),
-  notes: z.string().trim().max(1000).nullable(),
+  notes: z.string().trim().max(10000).nullable(),
   link: z.string().trim().max(500).nullable(),
   categoryId: z.string().nullable(),
 });
