@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { LogOut } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { logout } from "@/app/actions/auth";
@@ -5,11 +6,19 @@ import { AppSidebar, MobileNav, BuildTag } from "@/components/AppNav";
 import { PageTitle } from "@/components/PageTitle";
 import { TopBarSlotProvider, TopBarSlotOutlet } from "@/components/TopBarSlot";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  // Also enforced by proxy.ts at the edge; this is the "real" check per
-  // Next.js's DAL guidance, and it's what gets us the user's name for the nav.
+async function UserName() {
   const user = await getCurrentUser();
+  return <>{user.name}</>;
+}
 
+/**
+ * Must not await anything itself: the database can take a second or so to
+ * wake when idle, and awaiting it here would hold back the whole page,
+ * loading.tsx included. So this is NOT an auth check. proxy.ts screens
+ * signed-out visitors, and every page and action verifies the session
+ * itself (see src/lib/auth/dal.ts).
+ */
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <AppSidebar />
@@ -35,7 +44,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <span className="max-w-[8rem] truncate text-foreground/60">{user.name}</span>
+              <span className="max-w-[8rem] truncate text-foreground/60">
+                <Suspense fallback={null}>
+                  <UserName />
+                </Suspense>
+              </span>
               <form action={logout}>
                 <button
                   type="submit"
